@@ -51,7 +51,7 @@ The resource group is passed by id and parsed for the name and subscription.
 ```hcl
 module "private_lb" {
   source  = "libre-devops/private-lb/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-prd-001"]
   location          = "uksouth"
@@ -133,15 +133,15 @@ The Requirements, Providers, Inputs, Outputs, and Resources below are generated 
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
@@ -150,7 +150,7 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_lb.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/lb) | resource |
 | [azurerm_lb_backend_address_pool.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/lb_backend_address_pool) | resource |
 | [azurerm_lb_backend_address_pool_address.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/lb_backend_address_pool_address) | resource |
@@ -162,7 +162,7 @@ No modules.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_lbs"></a> [lbs](#input\_lbs) | Internal (private) load balancers to create, keyed by load balancer name. Every frontend is a<br/>private frontend on a subnet; use the public-lb module for internet-facing frontends. Fields:<br/>  sku        Standard (default) or Gateway (a Gateway Load Balancer for NVA chaining). Basic is<br/>             retired and rejected.<br/>  sku\_tier   Regional only: the Global tier (cross-region load balancer) supports public<br/>             frontends only, so it lives in the public-lb module.<br/>  edge\_zone  Edge Zone the load balancer lives in.<br/>  tags       Per-load-balancer tags (falls back to the module tags when null).<br/>  frontend\_ip\_configurations  Private frontends keyed by frontend name. subnet\_id is required.<br/>             private\_ip\_address pins a static address (allocation flips to Static<br/>             automatically). zones defaults to zone-redundant ["1", "2", "3"] on Standard;<br/>             Gateway frontends do not take zones, so the default there is none. Set zones = []<br/>             explicitly for regions without availability zones.<br/>  backend\_pools  Backend address pools keyed by pool name. virtual\_network\_id enables<br/>             IP-based backends (with optional synchronous\_mode); addresses is a map of<br/>             IP-based backend addresses keyed by address name; tunnel\_interfaces is for<br/>             Gateway SKU pools only.<br/>  probes     Health probes keyed by probe name. protocol defaults to Tcp; Http and Https<br/>             require request\_path.<br/>  rules      Load-balancing rules keyed by rule name. Reference module-built objects by key<br/>             (backend\_pool\_keys, probe\_key) or pass raw ids (backend\_address\_pool\_ids,<br/>             probe\_id). frontend\_ip\_configuration\_name may be omitted when the load balancer<br/>             has exactly one frontend. HA-ports (protocol All, ports 0) is supported, it is an<br/>             internal-load-balancer-only feature.<br/>  nat\_rules  Inbound NAT rules keyed by rule name: either a single frontend\_port, or a<br/>             frontend\_port\_start/frontend\_port\_end range targeting a backend pool (by<br/>             backend\_pool\_key or backend\_address\_pool\_id).<br/>  nat\_pools  Legacy inbound NAT pools keyed by pool name (superseded by port-range NAT rules;<br/>             kept for VMSS setups that still need them). | <pre>map(object({<br/>    sku       = optional(string, "Standard")<br/>    sku_tier  = optional(string, "Regional")<br/>    edge_zone = optional(string)<br/>    tags      = optional(map(string))<br/><br/>    frontend_ip_configurations = map(object({<br/>      subnet_id                                          = string<br/>      private_ip_address                                 = optional(string)<br/>      private_ip_address_allocation                      = optional(string)<br/>      private_ip_address_version                         = optional(string, "IPv4")<br/>      zones                                              = optional(set(string))<br/>      gateway_load_balancer_frontend_ip_configuration_id = optional(string)<br/>    }))<br/><br/>    backend_pools = optional(map(object({<br/>      virtual_network_id = optional(string)<br/>      synchronous_mode   = optional(string)<br/>      tunnel_interfaces = optional(list(object({<br/>        identifier = number<br/>        type       = string<br/>        protocol   = string<br/>        port       = number<br/>      })), [])<br/>      addresses = optional(map(object({<br/>        virtual_network_id                  = optional(string)<br/>        ip_address                          = optional(string)<br/>        backend_address_ip_configuration_id = optional(string)<br/>      })), {})<br/>    })), {})<br/><br/>    probes = optional(map(object({<br/>      protocol            = optional(string, "Tcp")<br/>      port                = number<br/>      request_path        = optional(string)<br/>      interval_in_seconds = optional(number)<br/>      number_of_probes    = optional(number)<br/>      probe_threshold     = optional(number)<br/>    })), {})<br/><br/>    rules = optional(map(object({<br/>      protocol                       = optional(string, "Tcp")<br/>      frontend_port                  = number<br/>      backend_port                   = number<br/>      frontend_ip_configuration_name = optional(string)<br/>      backend_pool_keys              = optional(list(string), [])<br/>      backend_address_pool_ids       = optional(list(string), [])<br/>      probe_key                      = optional(string)<br/>      probe_id                       = optional(string)<br/>      floating_ip_enabled            = optional(bool)<br/>      tcp_reset_enabled              = optional(bool)<br/>      idle_timeout_in_minutes        = optional(number)<br/>      load_distribution              = optional(string)<br/>      disable_outbound_snat          = optional(bool)<br/>    })), {})<br/><br/>    nat_rules = optional(map(object({<br/>      protocol                       = optional(string, "Tcp")<br/>      backend_port                   = number<br/>      frontend_port                  = optional(number)<br/>      frontend_port_start            = optional(number)<br/>      frontend_port_end              = optional(number)<br/>      backend_pool_key               = optional(string)<br/>      backend_address_pool_id        = optional(string)<br/>      frontend_ip_configuration_name = optional(string)<br/>      floating_ip_enabled            = optional(bool)<br/>      tcp_reset_enabled              = optional(bool)<br/>      idle_timeout_in_minutes        = optional(number)<br/>    })), {})<br/><br/>    nat_pools = optional(map(object({<br/>      protocol                       = optional(string, "Tcp")<br/>      frontend_port_start            = number<br/>      frontend_port_end              = number<br/>      backend_port                   = number<br/>      frontend_ip_configuration_name = optional(string)<br/>      floating_ip_enabled            = optional(bool)<br/>      tcp_reset_enabled              = optional(bool)<br/>      idle_timeout_in_minutes        = optional(number)<br/>    })), {})<br/>  }))</pre> | `{}` | no |
 | <a name="input_location"></a> [location](#input\_location) | Azure region for the load balancers. | `string` | n/a | yes |
 | <a name="input_resource_group_id"></a> [resource\_group\_id](#input\_resource\_group\_id) | Resource id of the resource group the load balancers are created in. The resource group name and subscription are parsed from this id. | `string` | n/a | yes |
@@ -171,7 +171,7 @@ No modules.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_backend_pool_address_ids"></a> [backend\_pool\_address\_ids](#output\_backend\_pool\_address\_ids) | Map of "<lb>/<pool>/<address>" to the backend pool address resource id. |
 | <a name="output_backend_pool_ids"></a> [backend\_pool\_ids](#output\_backend\_pool\_ids) | Map of "<lb>/<pool>" to the backend address pool resource id. |
 | <a name="output_backend_pool_ids_zipmap"></a> [backend\_pool\_ids\_zipmap](#output\_backend\_pool\_ids\_zipmap) | Map of "<lb>/<pool>" to a { name, id } object for the backend address pool. |

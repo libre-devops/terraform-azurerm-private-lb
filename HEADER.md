@@ -51,7 +51,7 @@ The resource group is passed by id and parsed for the name and subscription.
 ```hcl
 module "private_lb" {
   source  = "libre-devops/private-lb/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-prd-001"]
   location          = "uksouth"
