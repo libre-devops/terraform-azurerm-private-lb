@@ -92,6 +92,23 @@ module "private_lb" {
   HA-ports rule, IP-based backend pool addresses, single-port and port-range NAT rules, and a NAT
   pool.
 
+## Terraform policy
+
+[`policies`](./policies) holds [Terraform policies](https://developer.hashicorp.com/terraform/policy) for
+the resources this module manages. In an HCP Terraform or Terraform Enterprise policy set they check
+every plan, whichever module or resource block a resource comes from.
+
+| Policy | Resource | What it asks for |
+|--------|----------|------------------|
+| `private_lb_not_basic_sku` | `azurerm_lb` | Set sku to Standard, so that inbound traffic from outside the virtual network is closed until a network security group allows it. Basic is retired, and changing sku replaces the load balancer. |
+
+They warn and never stop a run, and the module works the same without them. To use them, copy the
+folder at a release tag into the repository behind your policy set, and raise `enforcement_level` on
+the ones that should stop a run. They need Terraform 1.17 or later. `just policy` checks them with
+[`tfpolicy`](https://developer.hashicorp.com/terraform/policy/install), and the
+[Terraform policy standards](https://libredevops.org/docs/documents/terraform-policy-standards) say how
+they are written.
+
 ## Developing
 
 Local work needs **PowerShell 7+** and **[`just`](https://github.com/casey/just)**, because the recipes
@@ -101,10 +118,10 @@ just with `brew install just`, or `uv tool add rust-just` then `uv run just <rec
 
 Run `just` to list recipes: `just update-ldo-pwsh` (install or force-update LibreDevOpsHelpers from
 PSGallery), `just validate`, `just scan` (Trivy only), `just pwsh-analyze` (PSScriptAnalyzer only),
-`just plan`, `just apply`, `just destroy`, `just e2e`, `just test`, and `just docs` (the
-plan/apply/destroy recipes mirror the action, including the storage firewall dance; `just e2e`
-applies an example then always destroys it, defaulting to `minimal`, so nothing is left running).
-Releasing is also `just`:
+`just plan`, `just apply`, `just destroy`, `just e2e`, `just test`, `just policy` (the Terraform
+policies and their tests; needs tfpolicy), and `just docs` (the plan/apply/destroy recipes mirror
+the action, including the storage firewall dance; `just e2e` applies an example then always
+destroys it, defaulting to `minimal`, so nothing is left running). Releasing is also `just`:
 `just increment-release [patch|minor|major]` bumps, tags, and publishes a GitHub release, and the
 Terraform Registry picks up the tag.
 
